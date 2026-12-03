@@ -1,0 +1,52 @@
+@host = http://localhost:8080
+@path = /api/v1/beneficiaries
+
+### Registrar un beneficiario (201; si se repite, 409)
+POST {{host}}{{path}}
+Content-Type: application/json
+
+{
+  "customerId": "12345678",
+  "alias": "Proveedor papelería",
+  "holderName": "Papelería La Estrella SA de CV",
+  "clabe": "032180000118359719",
+  "maxAmount": 50000.00,
+  "email": "pagos@laestrella.mx"
+}
+
+### Dígito verificador erróneo (400)
+POST {{host}}{{path}}
+Content-Type: application/json
+
+{
+  "customerId": "12345678",
+  "alias": "Proveedor papelería",
+  "holderName": "Papelería La Estrella SA de CV",
+  "clabe": "032180000118359710",
+  "maxAmount": 50000.00
+}
+
+### Datos inválidos (400 con details)
+POST {{host}}{{path}}
+Content-Type: application/json
+
+{
+  "customerId": "123",
+  "alias": "ab",
+  "maxAmount": 0
+}
+
+### Listar los activos de un cliente (200)
+GET {{host}}{{path}}?customerId=12345678
+
+### Consultar por id (200)
+GET {{host}}{{path}}/1
+
+### Consultar un id inexistente (404)
+GET {{host}}{{path}}/999
+
+### Desactivar (200; la segunda vez, 409)
+PATCH {{host}}{{path}}/1/deactivate
+
+### Health check
+GET {{host}}/q/health
