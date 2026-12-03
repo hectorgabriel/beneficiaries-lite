@@ -4,6 +4,8 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 
+import org.jboss.logging.Logger;
+
 import mx.com.empresa.backend.domain.exception.BusinessException;
 import mx.com.empresa.backend.domain.exception.ErrorType;
 
@@ -14,11 +16,15 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class BusinessExceptionMapper implements ExceptionMapper<BusinessException> {
 
+    private static final Logger LOG = Logger.getLogger(BusinessExceptionMapper.class);
+
     private final ErrorResponseFactory errors;
 
     @Override
     public Response toResponse(BusinessException exception) {
-        return errors.create(statusOf(exception.getType()), exception.getMessage());
+        int status = statusOf(exception.getType());
+        LOG.warnf("Petición rechazada (%d): %s", status, exception.getMessage());
+        return errors.create(status, exception.getMessage());
     }
 
     private static int statusOf(ErrorType type) {

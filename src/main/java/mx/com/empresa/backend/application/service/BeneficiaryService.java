@@ -8,6 +8,8 @@ import java.util.List;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 
+import org.jboss.logging.Logger;
+
 import mx.com.empresa.backend.application.dto.request.CreateBeneficiaryRequest;
 import mx.com.empresa.backend.application.dto.response.BeneficiaryResponse;
 import mx.com.empresa.backend.application.port.in.DeactivateBeneficiaryUseCase;
@@ -19,6 +21,7 @@ import mx.com.empresa.backend.domain.exception.ActiveBeneficiaryLimitException;
 import mx.com.empresa.backend.domain.exception.BeneficiaryNotFoundException;
 import mx.com.empresa.backend.domain.exception.DuplicateClabeException;
 import mx.com.empresa.backend.domain.model.Beneficiary;
+import mx.com.empresa.backend.domain.service.ClabeMasker;
 
 import lombok.RequiredArgsConstructor;
 
@@ -26,6 +29,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class BeneficiaryService implements RegisterBeneficiaryUseCase, ListBeneficiariesUseCase,
         GetBeneficiaryUseCase, DeactivateBeneficiaryUseCase {
+
+    private static final Logger LOG = Logger.getLogger(BeneficiaryService.class);
 
     static final int MAX_ACTIVE_BENEFICIARIES = 10;
 
@@ -51,7 +56,9 @@ public class BeneficiaryService implements RegisterBeneficiaryUseCase, ListBenef
             throw new ActiveBeneficiaryLimitException(MAX_ACTIVE_BENEFICIARIES);
         }
 
-        return BeneficiaryResponse.from(repository.create(beneficiary));
+        Beneficiary created = repository.create(beneficiary);
+        LOG.infof("Beneficiario registrado: id=%d, clabe=%s", created.getId(), ClabeMasker.mask(created.getClabe()));
+        return BeneficiaryResponse.from(created);
     }
 
     @Override
@@ -72,6 +79,7 @@ public class BeneficiaryService implements RegisterBeneficiaryUseCase, ListBenef
         Beneficiary beneficiary = findOrThrow(id);
         beneficiary.deactivate();
         repository.updateStatus(beneficiary);
+        LOG.infof("Beneficiario desactivado: id=%d", id);
         return BeneficiaryResponse.from(beneficiary);
     }
 
